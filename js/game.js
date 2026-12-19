@@ -409,7 +409,7 @@
     showModal({
       title: 'Welcome to Letter Sudoku',
       body: `Fill the grid so every row, column and 3×3 box contains the letters
-        <b>${L.join(' ')}</b> exactly once.<br><br>
+        <b style="white-space:nowrap">${L.join(' ')}</b> exactly once.<br><br>
         New to Sudoku? Start at level 1. Experienced? Pick where to start:
         <div class="start-choices">${choices}
           <button type="button" data-pick="1">Pick a level…<small>1 to ${G.MAX_LEVEL}</small></button></div>`,

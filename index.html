@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#3b6ef5">
+  <title>Letter Sudoku</title>
+  <meta name="claude:search" content="A Sudoku puzzle game played with the nine letters A to I instead of numbers. Players fill a 9×9 grid so each row, column and 3×3 box holds every letter once, across 30 levels from Beginner to Expert. Includes notes, hints, undo, a timer and a level picker, in a clean mobile-app style. Also known as Wordoku or letter Sudoku.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button id="btn-levels" class="link-btn" type="button" aria-label="Choose level">☰ Levels</button>
+      <h1>Letter Sudoku</h1>
+      <button id="btn-new" class="link-btn" type="button">New game</button>
+    </header>
+
+    <!-- Game screen -->
+    <section id="screen-game" class="screen">
+      <div class="status">
+        <div class="status-item">
+          <span class="label">Level</span>
+          <span><b id="st-level">1</b> · <span id="st-tier">Beginner</span></span>
+        </div>
+        <div class="status-item">
+          <span class="label">Mistakes</span>
+          <span id="st-mistakes">0/3</span>
+        </div>
+        <div class="status-item timer">
+          <span class="label">Time</span>
+          <span><span id="st-time">00:00</span>
+            <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause">⏸</button></span>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="Sudoku board"></div>
+        <div id="board-overlay" class="board-overlay hidden">
+          <div id="board-overlay-text">Paused</div>
+          <button id="btn-resume" class="primary" type="button">Resume</button>
+        </div>
+      </div>
+
+      <div class="tools">
+        <button id="btn-undo" class="tool" type="button"><span class="tool-icon">↶</span>Undo</button>
+        <button id="btn-erase" class="tool" type="button"><span class="tool-icon">⌫</span>Erase</button>
+        <button id="btn-notes" class="tool" type="button"><span class="tool-icon">✎<span id="notes-badge" class="badge">OFF</span></span>Notes</button>
+        <button id="btn-hint" class="tool" type="button"><span class="tool-icon">💡</span>Hint</button>
+      </div>
+
+      <div id="pad" class="pad"></div>
+    </section>
+
+    <!-- Level selection screen -->
+    <section id="screen-levels" class="screen hidden">
+      <div class="levels-head">
+        <h2>Choose your level</h2>
+        <p>Levels get harder as you go. Experienced? Jump straight to any level.</p>
+      </div>
+      <div id="levels-list"></div>
+      <button id="btn-back" class="secondary wide" type="button">Back to game</button>
+    </section>
+  </div>
+
+  <!-- Generic modal -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 id="modal-title"></h2>
+      <div id="modal-body"></div>
+      <div id="modal-buttons" class="modal-buttons"></div>
+    </div>
+  </div>
+
+  <script src="js/generator.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

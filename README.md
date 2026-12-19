@@ -1,4 +1,40 @@
-# GaetanSudoku
+# GaetanSudoku – Letter Sudoku
+
+A Sudoku web game like the ones on the App Store, but it uses the **9 letters A–I** instead of the numbers 1–9.
+
+## Play
+
+Open `index.html` in any modern browser. Nothing to install or build.
+
+## Features
+
+- **50 levels: 10 for each of 5 difficulties**: Beginner (1–10), Easy (11–20), Medium (21–30), Hard (31–40), Expert (41–50).
+- **Puzzles get harder as you go**: clues drop from 45 at level 1 to 24 at level 50.
+  - Beginner, Easy and Medium puzzles can always be solved with simple logic (naked and hidden singles).
+  - Expert puzzles always need more advanced techniques.
+  - Every puzzle has exactly one solution, and a new one is generated each time.
+- **You start at level 1** and finishing a level moves you to the next one.
+- **Pick your own level**: on first launch you can start at any difficulty, and the **Levels** screen lets you jump to any level at any time.
+- App-Store-style play: notes (pencil marks), undo, erase, hints, 3-mistake limit, timer with pause, and highlighting of the row, column, box and matching letters.
+- Progress (current game, completed levels, best times) is saved in the browser.
+
+### Keyboard
+
+| Key | Action |
+| --- | --- |
+| `A`–`I` (or `1`–`9`) | Enter letter |
+| Arrow keys | Move selection |
+| Backspace / Delete | Erase |
+| `N` | Toggle notes |
+| Space | Pause / resume |
+| Ctrl+Z | Undo |
+
+## Code
+
+- `js/generator.js` – puzzle generator, solver and level settings (also runs in Node for testing).
+- `js/game.js` – game screen, controls and saved progress.
+- `css/style.css` – styles (light and dark mode).
+
 ## Hosting on GitHub Pages
 
 The game is a plain static site, so GitHub Pages can serve it directly:

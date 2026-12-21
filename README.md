@@ -45,3 +45,14 @@ The game is a plain static site, so GitHub Pages can serve it directly:
 
 After a minute or two the game is live at `https://<owner>.github.io/<repo>/`.
 Note: Pages for a private repository needs a paid GitHub plan, and the published site itself is public.
+
+## Install on an Android phone
+
+The game can be installed as an app (a "web app" or PWA) from the GitHub Pages address, in **Google Chrome**:
+
+1. Open **https://mattoduffo.github.io/GaetanSudoku/** in Chrome (the full address, including `/GaetanSudoku/`).
+2. Wait for the game to load, then tap the **⋮** menu at the top right.
+3. Tap **Install app** (in French: **Installer l'application**). If you only see **Add to Home screen** (**Ajouter à l'écran d'accueil**), tap it and then choose **Install** (**Installer**).
+4. Confirm. The Letter Sudoku icon appears on the home screen and in the app drawer, and it opens full screen like a regular app, even offline.
+
+Install it from the GitHub Pages address, not from a claude.ai link: claude.ai shows the game inside its own page, so Android cannot install it from there.

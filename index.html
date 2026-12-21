@@ -5,7 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#3b6ef5">
   <title>Letter Sudoku</title>
-  <meta name="claude:search" content="A Sudoku puzzle game played with the nine letters A to I instead of numbers. Players fill a 9×9 grid so each row, column and 3×3 box holds every letter once, across 30 levels from Beginner to Expert. Includes notes, hints, undo, a timer and a level picker, in a clean mobile-app style. Also known as Wordoku or letter Sudoku.">
+  <meta name="claude:search" content="A Sudoku puzzle game played with the nine letters A to I instead of numbers. Players fill a 9×9 grid so each row, column and 3×3 box holds every letter once, across 50 levels, 10 for each difficulty from Beginner to Expert. Includes notes, hints, undo, a timer and a level picker, in a clean mobile-app style. Also known as Wordoku or letter Sudoku.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Letter Sudoku">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -74,5 +81,13 @@
 
   <script src="js/generator.js"></script>
   <script src="js/game.js"></script>
+  <script>
+    // Install support: the service worker lets the app work offline once installed.
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => { /* not available here */ });
+      });
+    }
+  </script>
 </body>
 </html>

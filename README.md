@@ -1,4 +1,40 @@
-# GaetanSudoku
+# GaetanSudoku – Letter Sudoku
+
+A Sudoku web game like the ones on the App Store, but it uses the **9 letters A–I** instead of the numbers 1–9.
+
+## Play
+
+Open `index.html` in any modern browser. Nothing to install or build.
+
+## Features
+
+- **50 levels: 10 for each of 5 difficulties**: Beginner (1–10), Easy (11–20), Medium (21–30), Hard (31–40), Expert (41–50).
+- **Puzzles get harder as you go**: clues drop from 45 at level 1 to 24 at level 50.
+  - Beginner, Easy and Medium puzzles can always be solved with simple logic (naked and hidden singles).
+  - Expert puzzles always need more advanced techniques.
+  - Every puzzle has exactly one solution, and a new one is generated each time.
+- **You start at level 1** and finishing a level moves you to the next one.
+- **Pick your own level**: on first launch you can start at any difficulty, and the **Levels** screen lets you jump to any level at any time.
+- App-Store-style play: notes (pencil marks), undo, erase, hints, 3-mistake limit, timer with pause, and highlighting of the row, column, box and matching letters.
+- Progress (current game, completed levels, best times) is saved in the browser.
+
+### Keyboard
+
+| Key | Action |
+| --- | --- |
+| `A`–`I` (or `1`–`9`) | Enter letter |
+| Arrow keys | Move selection |
+| Backspace / Delete | Erase |
+| `N` | Toggle notes |
+| Space | Pause / resume |
+| Ctrl+Z | Undo |
+
+## Code
+
+- `js/generator.js` – puzzle generator, solver and level settings (also runs in Node for testing).
+- `js/game.js` – game screen, controls and saved progress.
+- `css/style.css` – styles (light and dark mode).
+
 ## Hosting on GitHub Pages
 
 The game is a plain static site, so GitHub Pages can serve it directly:
@@ -9,3 +45,14 @@ The game is a plain static site, so GitHub Pages can serve it directly:
 
 After a minute or two the game is live at `https://<owner>.github.io/<repo>/`.
 Note: Pages for a private repository needs a paid GitHub plan, and the published site itself is public.
+
+## Install on an Android phone
+
+The game can be installed as an app (a "web app" or PWA) from the GitHub Pages address, in **Google Chrome**:
+
+1. Open **https://mattoduffo.github.io/GaetanSudoku/** in Chrome (the full address, including `/GaetanSudoku/`).
+2. Wait for the game to load, then tap the **⋮** menu at the top right.
+3. Tap **Install app** (in French: **Installer l'application**). If you only see **Add to Home screen** (**Ajouter à l'écran d'accueil**), tap it and then choose **Install** (**Installer**).
+4. Confirm. The Letter Sudoku icon appears on the home screen and in the app drawer, and it opens full screen like a regular app, even offline.
+
+Install it from the GitHub Pages address, not from a claude.ai link: claude.ai shows the game inside its own page, so Android cannot install it from there.

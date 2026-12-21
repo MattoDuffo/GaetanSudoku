@@ -9,10 +9,28 @@
 
   // ---------- Saved data ----------
   // level: the level the next new game uses; completed / best: per level.
+  const saved = load();
+  if (Object.keys(saved).length && !saved.version) migrateFromV1(saved);
   const store = Object.assign(
     { level: 1, completed: {}, best: {}, welcomed: false, game: null },
-    load()
+    saved,
+    { version: 2 }
   );
+
+  // Version 1 had 6 levels per difficulty (30 levels). Version 2 has 10 per
+  // difficulty, so move saved progress to the same spot in the same difficulty:
+  // e.g. old level 9 (Easy #3) becomes new level 13 (Easy #3).
+  function migrateFromV1(data) {
+    const move = l => {
+      const n = Number(l) - 1;
+      return Math.floor(n / 6) * G.LEVELS_PER_TIER + (n % 6) + 1;
+    };
+    const remap = obj => Object.fromEntries(Object.entries(obj || {}).map(([l, v]) => [move(l), v]));
+    data.level = move(data.level || 1);
+    data.completed = remap(data.completed);
+    data.best = remap(data.best);
+    if (data.game) data.game.level = move(data.game.level);
+  }
 
   function load() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
@@ -119,7 +137,7 @@
       title: isLast ? '🏆 You beat the final level!' : '🎉 Level complete!',
       body: `Level ${lvl} · ${game.tier}` + statsHtml(),
       buttons: isLast
-        ? [{ label: 'Play level 30 again', primary: true, action: () => startNewGame(G.MAX_LEVEL) },
+        ? [{ label: `Play level ${G.MAX_LEVEL} again`, primary: true, action: () => startNewGame(G.MAX_LEVEL) },
            { label: 'Choose a level', action: () => showScreen('levels') }]
         : [{ label: `Next: Level ${lvl + 1}`, primary: true, action: () => startNewGame(lvl + 1) },
            { label: 'Choose a level', action: () => showScreen('levels') }],

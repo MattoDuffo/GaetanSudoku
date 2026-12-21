@@ -262,7 +262,7 @@ button {
 .tier-title small { color: var(--muted); font-weight: 400; }
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
 }
 .level-btn {

@@ -11,14 +11,14 @@
   'use strict';
 
   const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
-  const MAX_LEVEL = 30;
-  const TIERS = [
-    { name: 'Beginner', from: 1, to: 6 },
-    { name: 'Easy', from: 7, to: 12 },
-    { name: 'Medium', from: 13, to: 18 },
-    { name: 'Hard', from: 19, to: 24 },
-    { name: 'Expert', from: 25, to: 30 },
-  ];
+  const LEVELS_PER_TIER = 10;
+  const TIER_NAMES = ['Beginner', 'Easy', 'Medium', 'Hard', 'Expert'];
+  const TIERS = TIER_NAMES.map((name, k) => ({
+    name,
+    from: k * LEVELS_PER_TIER + 1,
+    to: (k + 1) * LEVELS_PER_TIER,
+  }));
+  const MAX_LEVEL = TIERS.length * LEVELS_PER_TIER;
 
   const ALL = 0x1ff;
   const ROW_OF = new Array(81);
@@ -202,8 +202,8 @@
 
   /**
    * Difficulty settings for a level. Clues go down steadily from 45 (level 1)
-   * to 24 (level 30). Beginner, Easy and Medium puzzles are guaranteed to be solvable
-   * with simple singles; Expert puzzles are guaranteed to need more than that.
+   * to 24 (the last level). Beginner, Easy and Medium puzzles are guaranteed to
+   * be solvable with simple singles; Expert puzzles are guaranteed to need more.
    */
   function levelConfig(level) {
     level = clampLevel(level);
@@ -212,8 +212,8 @@
       level,
       tier: tierFor(level).name,
       clues: Math.round(45 - t * (45 - 24)),
-      singlesOnly: level <= 18,
-      needsAdvanced: level >= 25,
+      singlesOnly: level <= TIERS[2].to,
+      needsAdvanced: level >= TIERS[4].from,
     };
   }
 
@@ -258,7 +258,7 @@
   }
 
   const api = {
-    LETTERS, MAX_LEVEL, TIERS, PEERS, ROW_OF, COL_OF, BOX_OF,
+    LETTERS, MAX_LEVEL, TIERS, LEVELS_PER_TIER, PEERS, ROW_OF, COL_OF, BOX_OF,
     solve, hasUniqueSolution, solvesWithSingles, generateSolution,
     levelConfig, tierFor, clampLevel, generatePuzzle,
   };

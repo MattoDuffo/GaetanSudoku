@@ -1,13 +1,14 @@
 /* Letter Sudoku service worker: lets the installed app open and play offline.
  * Pages are served from the network when online (so updates show up at once)
  * and from the cache when offline. Bump CACHE when the file list changes. */
-const CACHE = 'letter-sudoku-v2';
+const CACHE = 'letter-sudoku-v3';
 const FILES = [
   './',
   './index.html',
   './css/style.css',
   './js/generator.js',
   './js/game.js',
+  './js/worker.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

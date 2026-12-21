@@ -75,16 +75,86 @@
   }
 
   // ---------- Starting / ending games ----------
+  // ---------- Making puzzles ----------
+  // Hard puzzles can take a few seconds to build, so they are made in a
+  // background worker, and the next level's puzzle is prepared while you play.
+  let worker = null;
+  let jobs = 0;
+  const waiting = new Map();
+  try {
+    if (/^https?:$/.test(location.protocol)) {
+      worker = new Worker('js/worker.js');
+      worker.onmessage = e => {
+        const done = waiting.get(e.data.id);
+        waiting.delete(e.data.id);
+        if (done) done.resolve(e.data.puzzle);
+      };
+      worker.onerror = () => {
+        // Worker unavailable: finish waiting jobs here instead.
+        worker = null;
+        for (const [id, job] of waiting) { waiting.delete(id); job.resolve(G.generatePuzzle(job.level)); }
+      };
+    }
+  } catch (e) { worker = null; }
+
+  function makePuzzle(level) {
+    return new Promise(resolve => {
+      if (worker) {
+        const id = ++jobs;
+        waiting.set(id, { level, resolve });
+        worker.postMessage({ id, level });
+      } else {
+        setTimeout(() => resolve(G.generatePuzzle(level)), 40); // let the message paint first
+      }
+    });
+  }
+
+  // Next-level puzzle made in advance: { level, version, puzzle } in store.next.
+  let nextJob = null;
+  function prepareNext() {
+    if (!game || !worker) return;
+    const level = Math.min(G.MAX_LEVEL, game.level + 1);
+    const ready = store.next && store.next.version === G.VERSION && store.next.level === level;
+    if (ready || (nextJob && nextJob.level === level)) return;
+    const job = { level, promise: makePuzzle(level) };
+    nextJob = job;
+    job.promise.then(p => {
+      if (nextJob === job) nextJob = null;
+      store.next = { level, version: G.VERSION, puzzle: p };
+      save();
+    });
+  }
+
+  function takePuzzle(level) {
+    if (store.next && store.next.version === G.VERSION && store.next.level === level) {
+      const p = store.next.puzzle;
+      store.next = null;
+      return Promise.resolve(p);
+    }
+    if (nextJob && nextJob.level === level) {
+      const job = nextJob;
+      nextJob = null;
+      return job.promise.then(p => { store.next = null; return p; });
+    }
+    return makePuzzle(level);
+  }
+
+  // ---------- Starting / ending games ----------
+  let loading = 0; // ticket of the puzzle being waited for (0 = none)
+  let tickets = 0;
+
   function startNewGame(level) {
     level = G.clampLevel(level);
     store.level = level;
+    const ticket = ++tickets;
+    loading = ticket;
     $('board-overlay-text').textContent = 'Creating puzzle…';
     $('btn-resume').classList.add('hidden');
     $('board-overlay').classList.remove('hidden');
     showScreen('game');
-    // Let the "creating" message paint before generating.
-    setTimeout(() => {
-      const p = G.generatePuzzle(level);
+    takePuzzle(level).then(p => {
+      if (loading !== ticket) return; // a newer request replaced this one
+      loading = 0;
       game = {
         level: p.level,
         tier: p.tier,
@@ -105,7 +175,8 @@
       $('board-overlay').classList.add('hidden');
       save();
       render();
-    }, 40);
+      prepareNext();
+    });
   }
 
   function restartPuzzle() {
@@ -169,7 +240,7 @@
 
   // ---------- Player actions ----------
   function playable() {
-    return game && game.status === 'playing' && !paused;
+    return game && game.status === 'playing' && !paused && !loading;
   }
 
   function select(i) {
@@ -278,7 +349,7 @@
   }
 
   function setPaused(p) {
-    if (!game || game.status !== 'playing') return;
+    if (!game || game.status !== 'playing' || loading) return;
     paused = p;
     $('board-overlay-text').textContent = 'Paused';
     $('btn-resume').classList.remove('hidden');
@@ -353,6 +424,13 @@
   }
 
   // ---------- Level screen ----------
+  const TIER_NOTES = {
+    Beginner: 'Solve with singles: the only letter that fits a cell, or the only cell for a letter.',
+    Easy: 'Still singles, with fewer letters given.',
+    Medium: 'Needs locked candidates: a letter confined to one row or column of a box.',
+    Hard: 'Needs pairs and triples of letters that lock up the same cells.',
+    Expert: 'Levels 41–45 need X-wings and swordfish; 46–50 need chains or trial and error.',
+  };
   function renderLevels() {
     const list = $('levels-list');
     list.innerHTML = '';
@@ -362,6 +440,7 @@
       sec.className = 'tier';
       const done = Object.keys(store.completed).filter(l => l >= t.from && l <= t.to).length;
       sec.innerHTML = `<h3 class="tier-title">${t.name} <small>${done}/${t.to - t.from + 1} done</small></h3>`;
+      sec.innerHTML += `<p class="tier-note">${TIER_NOTES[t.name] || ''}</p>`;
       const grid = document.createElement('div');
       grid.className = 'level-grid';
       for (let lvl = t.from; lvl <= t.to; lvl++) {
@@ -508,6 +587,7 @@
   if (game && game.status === 'playing') {
     showScreen('game');
     render();
+    prepareNext();
   } else if (!store.welcomed) {
     showScreen('game');
     showWelcome();

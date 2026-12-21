@@ -260,6 +260,7 @@ button {
   font-size: 1rem;
 }
 .tier-title small { color: var(--muted); font-weight: 400; }
+.tier-note { margin: -4px 0 8px; font-size: 0.82rem; color: var(--muted); }
 .level-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

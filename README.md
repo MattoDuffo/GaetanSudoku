@@ -9,10 +9,18 @@ Open `index.html` in any modern browser. Nothing to install or build.
 ## Features
 
 - **50 levels: 10 for each of 5 difficulties**: Beginner (1–10), Easy (11–20), Medium (21–30), Hard (31–40), Expert (41–50).
-- **Puzzles get harder as you go**: clues drop from 45 at level 1 to 24 at level 50.
-  - Beginner, Easy and Medium puzzles can always be solved with simple logic (naked and hidden singles).
-  - Expert puzzles always need more advanced techniques.
-  - Every puzzle has exactly one solution, and a new one is generated each time.
+- **Puzzles get harder as you go.** Each puzzle is graded by the hardest solving technique a person needs, and has exactly one solution:
+
+  | Levels | Difficulty | Technique needed | Clues |
+  | --- | --- | --- | --- |
+  | 1–10 | Beginner | Singles | 38 → 32 |
+  | 11–20 | Easy | Singles | 32 → 28 |
+  | 21–30 | Medium | Locked candidates | 30 → 27 |
+  | 31–40 | Hard | Pairs and triples | 28 → 25 |
+  | 41–45 | Expert | X-wing / Swordfish | 27 → 25 |
+  | 46–50 | Expert | Chains or trial and error | 25 → 23 |
+
+  A new puzzle is generated each time. Hard puzzles are built in a background worker, and the next level's puzzle is prepared while you play.
 - **You start at level 1** and finishing a level moves you to the next one.
 - **Pick your own level**: on first launch you can start at any difficulty, and the **Levels** screen lets you jump to any level at any time.
 - App-Store-style play: notes (pencil marks), undo, erase, hints, 3-mistake limit, timer with pause, and highlighting of the row, column, box and matching letters.
@@ -31,7 +39,8 @@ Open `index.html` in any modern browser. Nothing to install or build.
 
 ## Code
 
-- `js/generator.js` – puzzle generator, solver and level settings (also runs in Node for testing).
+- `js/generator.js` – puzzle generator, solvers (including a human-style grader) and level settings (also runs in Node for testing).
+- `js/worker.js` – builds puzzles in the background.
 - `js/game.js` – game screen, controls and saved progress.
 - `css/style.css` – styles (light and dark mode).
 

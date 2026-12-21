@@ -138,13 +138,42 @@
     return solve(new Array(81).fill(0), 1, true).solution;
   }
 
-  /**
-   * Tries to solve using only the two simplest techniques a person uses:
-   *  - naked single: a cell with only one possible letter
-   *  - hidden single: a letter that fits in only one cell of a row/column/box
-   * Returns true if the puzzle is fully solved that way.
+  /*
+   * ---------- Human-style solver (difficulty grading) ----------
+   * Solves the way a person does, always using the easiest technique that
+   * makes progress. The hardest technique a puzzle needs is its difficulty.
    */
-  function solvesWithSingles(grid) {
+  const TECH = {
+    SINGLES: 1,  // naked single, hidden single
+    LOCKED: 2,   // pointing / claiming (locked candidates)
+    PAIRS: 3,    // naked and hidden pairs
+    TRIPLES: 4,  // naked and hidden triples
+    FISH: 5,     // X-wing and swordfish
+    BEYOND: 6,   // needs chains or trial and error
+  };
+  const TECH_NAMES = ['', 'Singles', 'Locked candidates', 'Pairs', 'Triples', 'X-wing / Swordfish', 'Beyond (chains or guessing)'];
+
+  const ROWS = UNITS.filter((_, k) => k % 3 === 0);
+  const COLS = UNITS.filter((_, k) => k % 3 === 1);
+  const BOXES = UNITS.filter((_, k) => k % 3 === 2);
+
+  // All k-element combinations of arr.
+  function combos(arr, k, start = 0, pick = [], out = []) {
+    if (pick.length === k) { out.push(pick.slice()); return out; }
+    for (let i = start; i <= arr.length - (k - pick.length); i++) {
+      pick.push(arr[i]);
+      combos(arr, k, i + 1, pick, out);
+      pick.pop();
+    }
+    return out;
+  }
+
+  /**
+   * Solves using techniques up to `maxTech`.
+   * Returns { solved, hardest } where hardest is the hardest technique used
+   * (or TECH.BEYOND when the allowed techniques were not enough).
+   */
+  function logicSolve(grid, maxTech = TECH.FISH) {
     const g = grid.slice();
     const cand = new Array(81).fill(0);
     for (let i = 0; i < 81; i++) {
@@ -153,25 +182,26 @@
       for (const p of PEERS[i]) if (g[p]) used |= 1 << (g[p] - 1);
       cand[i] = ALL & ~used;
     }
+    let left = g.filter(v => !v).length;
+    let hardest = 0;
+    let broken = false;
 
     function place(i, d) {
       g[i] = d;
       cand[i] = 0;
+      left--;
       const bit = 1 << (d - 1);
       for (const p of PEERS[i]) cand[p] &= ~bit;
     }
+    function eliminate(i, mask) {
+      if (g[i] || !(cand[i] & mask)) return false;
+      cand[i] &= ~mask;
+      if (!cand[i]) broken = true;
+      return true;
+    }
 
-    let progress = true;
-    while (progress) {
-      progress = false;
-      for (let i = 0; i < 81; i++) {
-        if (g[i]) continue;
-        if (cand[i] === 0) return false; // contradiction
-        if (popcount(cand[i]) === 1) {
-          place(i, bitToDigit(cand[i]));
-          progress = true;
-        }
-      }
+    function singles() {
+      let progress = false;
       for (const unit of UNITS) {
         for (let d = 1; d <= 9; d++) {
           const bit = 1 << (d - 1);
@@ -180,14 +210,125 @@
             if (g[i] === d) { present = true; break; }
             if (!g[i] && (cand[i] & bit)) { spot = i; n++; }
           }
-          if (!present && n === 1) {
-            place(spot, d);
-            progress = true;
+          if (!present && n === 1) { place(spot, d); progress = true; }
+        }
+      }
+      for (let i = 0; i < 81; i++) {
+        if (!g[i] && popcount(cand[i]) === 1) { place(i, bitToDigit(cand[i])); progress = true; }
+      }
+      return progress;
+    }
+
+    function lockedCandidates() {
+      let progress = false;
+      for (let d = 1; d <= 9; d++) {
+        const bit = 1 << (d - 1);
+        // Pointing: within a box, the letter fits only in one row/column.
+        for (const box of BOXES) {
+          const spots = box.filter(i => !g[i] && (cand[i] & bit));
+          if (spots.length < 2) continue;
+          for (const [OF, LINES] of [[ROW_OF, ROWS], [COL_OF, COLS]]) {
+            if (spots.every(i => OF[i] === OF[spots[0]])) {
+              for (const i of LINES[OF[spots[0]]]) {
+                if (BOX_OF[i] !== BOX_OF[spots[0]] && eliminate(i, bit)) progress = true;
+              }
+            }
+          }
+        }
+        // Claiming: within a row/column, the letter fits only in one box.
+        for (const line of ROWS.concat(COLS)) {
+          const spots = line.filter(i => !g[i] && (cand[i] & bit));
+          if (spots.length < 2 || !spots.every(i => BOX_OF[i] === BOX_OF[spots[0]])) continue;
+          for (const i of BOXES[BOX_OF[spots[0]]]) {
+            if (!line.includes(i) && eliminate(i, bit)) progress = true;
           }
         }
       }
+      return progress;
     }
-    return g.every(Boolean);
+
+    // Naked and hidden subsets of size k (pairs, triples).
+    function subsets(k) {
+      let progress = false;
+      for (const unit of UNITS) {
+        const open = unit.filter(i => !g[i]);
+        if (open.length <= k) continue;
+        // Naked: k cells holding only k letters between them.
+        for (const set of combos(open.filter(i => popcount(cand[i]) <= k), k)) {
+          let mask = 0;
+          for (const i of set) mask |= cand[i];
+          if (popcount(mask) !== k) continue;
+          for (const i of open) if (!set.includes(i) && eliminate(i, mask)) progress = true;
+        }
+        // Hidden: k letters that only fit in the same k cells.
+        const digits = [];
+        for (let d = 1; d <= 9; d++) {
+          const n = open.filter(i => cand[i] & (1 << (d - 1))).length;
+          if (n >= 2 && n <= k) digits.push(d);
+        }
+        for (const ds of combos(digits, k)) {
+          let mask = 0;
+          for (const d of ds) mask |= 1 << (d - 1);
+          const cells = open.filter(i => cand[i] & mask);
+          if (cells.length !== k) continue;
+          for (const i of cells) if (eliminate(i, ALL & ~mask)) progress = true;
+        }
+      }
+      return progress;
+    }
+
+    // X-wing (size 2) and swordfish (size 3).
+    function fish() {
+      let progress = false;
+      for (let d = 1; d <= 9; d++) {
+        const bit = 1 << (d - 1);
+        for (const [BASE, COVER_OF, COVERS] of [[ROWS, COL_OF, COLS], [COLS, ROW_OF, ROWS]]) {
+          for (const size of [2, 3]) {
+            const lines = [];
+            for (const line of BASE) {
+              const spots = line.filter(i => !g[i] && (cand[i] & bit));
+              if (spots.length >= 2 && spots.length <= size) lines.push(spots);
+            }
+            for (const set of combos(lines, size)) {
+              const covers = new Set();
+              for (const spots of set) for (const i of spots) covers.add(COVER_OF[i]);
+              if (covers.size !== size) continue;
+              const inBase = new Set(set.flat());
+              for (const c of covers) {
+                for (const i of COVERS[c]) if (!inBase.has(i) && eliminate(i, bit)) progress = true;
+              }
+            }
+          }
+        }
+      }
+      return progress;
+    }
+
+    const steps = [
+      [TECH.SINGLES, singles],
+      [TECH.LOCKED, lockedCandidates],
+      [TECH.PAIRS, () => subsets(2)],
+      [TECH.TRIPLES, () => subsets(3)],
+      [TECH.FISH, fish],
+    ].filter(([t]) => t <= maxTech);
+
+    while (left > 0 && !broken) {
+      let progress = false;
+      for (const [t, step] of steps) {
+        if (step()) {
+          if (t > hardest) hardest = t;
+          progress = true;
+          break; // always go back to the easiest technique
+        }
+      }
+      if (!progress) break;
+    }
+    if (left > 0 || broken) return { solved: false, hardest: TECH.BEYOND, grid: g };
+    return { solved: true, hardest: Math.max(hardest, TECH.SINGLES), grid: g };
+  }
+
+  function solvesWithSingles(grid) {
+    return logicSolve(grid, TECH.SINGLES).solved;
   }
 
   function clampLevel(level) {
@@ -200,20 +341,31 @@
     return TIERS.find(t => level >= t.from && level <= t.to);
   }
 
-  /**
-   * Difficulty settings for a level. Clues go down steadily from 45 (level 1)
-   * to 24 (the last level). Beginner, Easy and Medium puzzles are guaranteed to
-   * be solvable with simple singles; Expert puzzles are guaranteed to need more.
+  /*
+   * Difficulty rules by level range: the solving techniques a puzzle must
+   * need (minTech..maxTech) and its clue count, which falls steadily from the
+   * first to the last level of the range.
    */
+  const LEVEL_RULES = [
+    { from: 1, to: 10, minTech: TECH.SINGLES, maxTech: TECH.SINGLES, clues: [38, 32] }, // Beginner
+    { from: 11, to: 20, minTech: TECH.SINGLES, maxTech: TECH.SINGLES, clues: [32, 28] }, // Easy
+    { from: 21, to: 30, minTech: TECH.LOCKED, maxTech: TECH.LOCKED, clues: [30, 27] }, // Medium
+    { from: 31, to: 40, minTech: TECH.PAIRS, maxTech: TECH.TRIPLES, clues: [28, 25] }, // Hard
+    { from: 41, to: 45, minTech: TECH.FISH, maxTech: TECH.FISH, clues: [27, 25] }, // Expert
+    { from: 46, to: 50, minTech: TECH.BEYOND, maxTech: TECH.BEYOND, clues: [25, 23] }, // Expert
+  ];
+
   function levelConfig(level) {
     level = clampLevel(level);
-    const t = (level - 1) / (MAX_LEVEL - 1);
+    const rule = LEVEL_RULES.find(r => level >= r.from && level <= r.to);
+    const t = rule.to > rule.from ? (level - rule.from) / (rule.to - rule.from) : 0;
     return {
       level,
       tier: tierFor(level).name,
-      clues: Math.round(45 - t * (45 - 24)),
-      singlesOnly: level <= TIERS[2].to,
-      needsAdvanced: level >= TIERS[4].from,
+      clues: Math.round(rule.clues[0] - t * (rule.clues[0] - rule.clues[1])),
+      minTech: rule.minTech,
+      maxTech: rule.maxTech,
+      technique: TECH_NAMES[rule.minTech],
     };
   }
 
@@ -233,34 +385,44 @@
   }
 
   /**
-   * Builds a puzzle for the given level.
-   * Returns { level, tier, puzzle, solution, clues }.
+   * Builds a puzzle for the given level: exactly one solution, solvable with
+   * the level's techniques, needing at least its hardest technique, and with
+   * as close to the level's clue count as found in the time allowed.
+   * Returns { level, tier, puzzle, solution, clues, technique }.
    */
-  function generatePuzzle(level, timeLimitMs = 3000) {
+  function generatePuzzle(level, timeLimitMs = 6000) {
     const cfg = levelConfig(level);
     const deadline = Date.now() + timeLimitMs;
-    const isOk = cfg.singlesOnly ? solvesWithSingles : hasUniqueSolution;
+    // Solvable with techniques up to maxTech implies a unique solution.
+    const isOk = cfg.maxTech < TECH.BEYOND
+      ? p => logicSolve(p, cfg.maxTech).solved
+      : hasUniqueSolution;
 
     let best = null, bestPenalty = Infinity;
     do {
       const solution = generateSolution();
       const puzzle = carve(solution, cfg.clues, isOk);
       const clues = puzzle.filter(Boolean).length;
+      const hardest = logicSolve(puzzle).hardest;
       let penalty = clues - cfg.clues;
-      if (cfg.needsAdvanced && solvesWithSingles(puzzle)) penalty += 100;
+      if (hardest < cfg.minTech) penalty += 100 * (cfg.minTech - hardest);
       if (penalty < bestPenalty) {
         bestPenalty = penalty;
-        best = { level: cfg.level, tier: cfg.tier, puzzle, solution, clues };
+        best = { level: cfg.level, tier: cfg.tier, puzzle, solution, clues, technique: TECH_NAMES[hardest] };
       }
       if (penalty <= 0) break;
     } while (Date.now() < deadline);
     return best;
   }
 
+  // Bump when puzzle rules change, so puzzles made in advance are remade.
+  const VERSION = 3;
+
   const api = {
+    VERSION,
     LETTERS, MAX_LEVEL, TIERS, LEVELS_PER_TIER, PEERS, ROW_OF, COL_OF, BOX_OF,
-    solve, hasUniqueSolution, solvesWithSingles, generateSolution,
-    levelConfig, tierFor, clampLevel, generatePuzzle,
+    solve, hasUniqueSolution, solvesWithSingles, logicSolve, TECH, TECH_NAMES, generateSolution,
+    levelConfig, tierFor, clampLevel, generatePuzzle, LEVEL_RULES,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
